@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html>
+<body>
+  <button id="play">Play</button>
+  <script>
+    document.getElementById("play").onclick = () => {
+      const ctx = new AudioContext({ sampleRate: 48000 });
+      const proto = location.protocol === "https:" ? "wss:" : "ws:";
+      const ws = new WebSocket(`${proto}//${location.host}/ws?role=receiver`);
+      ws.binaryType = "arraybuffer";
+
+      let nextTime = 0;
+
+      ws.onmessage = (e) => {
+        const samples = new Float32Array(e.data);
+        const buffer = ctx.createBuffer(1, samples.length, 48000);
+        buffer.copyToChannel(samples, 0);
+
+        const src = ctx.createBufferSource();
+        src.buffer = buffer;
+        src.connect(ctx.destination);
+
+        if (nextTime < ctx.currentTime) {
+          nextTime = ctx.currentTime + 0.1;
+        }
+        src.start(nextTime);
+        nextTime += buffer.duration;
+      };
+    };
+  </script>
+</body>
+</html>
