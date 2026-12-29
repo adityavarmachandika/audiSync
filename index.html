@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html>
+<body>
+  <button id="start">Start</button>
+  <script>
+    document.getElementById("start").onclick = async () => {
+      const ws = new WebSocket("ws://localhost:8080/ws");
+
+      const stream = await navigator.mediaDevices.getDisplayMedia({
+        video: true,
+        audio: true,
+        systemAudio: "include",
+      });
+
+      const ctx = new AudioContext();
+      await ctx.audioWorklet.addModule("reader.js");
+      const reader = new AudioWorkletNode(ctx, "reader");
+      ctx.createMediaStreamSource(stream).connect(reader);
+
+      reader.port.onmessage = (e) => {
+        if (ws.readyState === WebSocket.OPEN) {
+          ws.send(e.data);
+        }
+      };
+    };
+  </script>
+</body>
+</html>
